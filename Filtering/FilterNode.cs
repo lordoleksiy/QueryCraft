@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace QueryCraft.Filtering
@@ -50,15 +50,19 @@ namespace QueryCraft.Filtering
     /// <summary>A single comparison: field, operator name, value.</summary>
     public sealed class ConditionNode : FilterNode
     {
-        public ConditionNode(string field, string @operator, FilterValue value)
+        public ConditionNode(string field, string @operator, FilterValue value, string path = null)
         {
             Field = field ?? throw new ArgumentNullException(nameof(field));
             Operator = @operator ?? throw new ArgumentNullException(nameof(@operator));
             Value = value ?? throw new ArgumentNullException(nameof(value));
+            Path = path;
         }
 
         public string Field { get; }
         public string Operator { get; }
         public FilterValue Value { get; }
+
+        /// <summary>Position in the source, for error messages. Optional.</summary>
+        public string Path { get; }
     }
 }

@@ -9,7 +9,8 @@ Rules:
 - Several conditions in one object are joined with AND: `{ "field1": { "gt": 1, "lt": 5 } }`. The exception is `or` given an object, `{ "or": { ... } }`, which joins its fields with OR.
 - `eq` and `ne` accept `null` for nullable fields.
 - Numbers and dates do not depend on the server culture: use `1.5` and ISO 8601 dates.
-- Invalid filters throw `ArgumentException`.
+- Field names ignore case. A field of a related object is written with a dot, `"Category.Name"`, and must be allowed on the server first.
+- Invalid filters throw `QueryCraftException`, which is an `ArgumentException`.
 
 ## Equality (Eq)
 

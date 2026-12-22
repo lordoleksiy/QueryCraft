@@ -1,14 +1,23 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-	  <Version>0.0.1</Version>
+	  <Version>0.2.0</Version>
 	  <Authors>lordoleksiy</Authors>
 	  <RepositoryUrl>https://github.com/lordoleksiy/QueryCraft</RepositoryUrl>
-	  <PackageTags>Filter;Page;Filtering;Linq</PackageTags>
-	  <Description>QueryCraft enables seamless transformation of JSON-based filter conditions into expressive LINQ queries in C# applications. Streamline complex filtering logic with a clear and flexible JSON format. Dynamic expression building facilitates runtime query adaptation, and extensive operator support ensures easy representation of diverse filtering conditions. Elevate your C# data querying and manipulation with QueryCraft.</Description>
+	  <PackageTags>filter;filtering;sorting;pagination;linq;efcore;json;json-schema;ai;llm;tools;mcp</PackageTags>
+	  <PackageLicenseExpression>MIT</PackageLicenseExpression>
+	  <PackageReadmeFile>README.md</PackageReadmeFile>
+	  <GenerateDocumentationFile>true</GenerateDocumentationFile>
+	  <NoWarn>$(NoWarn);CS1591</NoWarn>
+	  <DebugType>embedded</DebugType>
+	  <Description>Safe filtering, sorting and paging of IQueryable/EF Core from JSON sent by a UI, an API client or an LLM. Field allow-list, limits, parameterized SQL, a generated JSON Schema for AI tools and errors a model can fix by itself.</Description>
 	  <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.0" />

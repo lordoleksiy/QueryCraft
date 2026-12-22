@@ -1,8 +1,9 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using QueryCraft.Convertors;
 using QueryCraft.Interfaces;
 using QueryCraft.Parsing;
 using QueryCraft.Querying;
+using QueryCraft.Schema;
 using QueryCraft.TypeConversations;
 using System;
 
@@ -10,7 +11,7 @@ namespace QueryCraft.MVC
 {
     public static class DependencyRegistrar
     {
-        public static IServiceCollection RegisterQueryCraft(this IServiceCollection services, Action<QueryCraftOptions> configureOptions)
+        public static IServiceCollection RegisterQueryCraft(this IServiceCollection services, Action<QueryCraftOptions> configureOptions = null)
         {
             if (services == null)
             {
@@ -18,11 +19,12 @@ namespace QueryCraft.MVC
             }
 
             var options = new QueryCraftOptions();
-            configureOptions(options);
+            configureOptions?.Invoke(options);
 
             RegisterTypeConverter(services, options);
             RegisterOperatorConverter(services, options);
             services.AddSingleton(options);
+            services.AddSingleton<IQuerySchemaProvider, QuerySchemaProvider>();
             services.AddScoped<IParser, BodyParser>();
             services.AddScoped<IQueryApplier, QueryApplier>();
             return services;

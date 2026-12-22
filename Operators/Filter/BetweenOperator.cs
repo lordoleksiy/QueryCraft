@@ -1,4 +1,4 @@
-﻿using QueryCraft.Filtering;
+using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
 using QueryCraft.Operators;
 using System;
@@ -15,21 +15,21 @@ namespace QueryCraft.Operators.Filter
             var array = converter.GetTypedArray(value, Property.Type);
             if (array.Length != 2)
             {
-                throw new ArgumentException("'between' expects an array with exactly two elements.", nameof(value));
+                throw new ArgumentException("'between' expects an array with exactly two elements.");
             }
 
             from = array.GetValue(0);
             to = array.GetValue(1);
+            CreateBody(); // reports unsupported types while the filter is being parsed
         }
 
         public override Expression<Func<TEntity, bool>> GetPredicate<TEntity>()
         {
-            Expression body = Expression.AndAlso(
-                Compare(ExpressionType.GreaterThanOrEqual, Property, ValueExpression.Create(from, Property.Type)),
-                Compare(ExpressionType.LessThanOrEqual, Property, ValueExpression.Create(to, Property.Type))
-            );
-
-            return Expression.Lambda<Func<TEntity, bool>>(body, TypeExpression);
+            return Expression.Lambda<Func<TEntity, bool>>(CreateBody(), TypeExpression);
         }
+
+        private Expression CreateBody() => Expression.AndAlso(
+            Compare(ExpressionType.GreaterThanOrEqual, Property, ValueExpression.Create(from, Property.Type)),
+            Compare(ExpressionType.LessThanOrEqual, Property, ValueExpression.Create(to, Property.Type)));
     }
 }

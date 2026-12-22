@@ -1,4 +1,4 @@
-﻿using QueryCraft.Operators.Filter;
+using QueryCraft.Operators.Filter;
 using System;
 using System.Collections.Generic;
 using System.Linq.Expressions;
@@ -50,7 +50,7 @@ namespace QueryCraft.Convertors
             throw new ArgumentException($"Operator '{name}' ({operatorType.Name}) must have a public constructor (ParameterExpression, string, FilterValue, ITypeConverter).");
         }
 
-        private static string NormalizeName(string name) => name.ToLowerInvariant().Replace(" ", "");
+        internal static string NormalizeName(string name) => name.ToLowerInvariant().Replace(" ", "");
 
         private readonly Dictionary<string, Func<ParameterExpression, string, FilterValue, ITypeConverter, FilterOperator>> operatorFactories = new Dictionary<string, Func<ParameterExpression, string, FilterValue, ITypeConverter, FilterOperator>>()
         {
@@ -73,7 +73,8 @@ namespace QueryCraft.Convertors
         {
             if (!operatorFactories.TryGetValue(NormalizeName(operat), out var factory))
             {
-                throw new ArgumentException($"Unknown operator: {operat}", nameof(operat));
+                throw new QueryCraftException(QueryErrorCode.UnknownOperator,
+                    $"Unknown operator: {operat}. Available: {string.Join(", ", operatorFactories.Keys)}.");
             }
 
             return factory(type, fieldName, value, _typeConverter);

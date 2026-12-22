@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.Sqlite;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using QueryCraft.Interfaces;
 using QueryCraft.Querying;
@@ -24,7 +24,7 @@ public class EfCoreTests
     {
         using var db = CreateDb();
 
-        var predicate = Parser().Parse(Json(json), typeof(Product)).GetPredicate<Product>();
+        var predicate = Parser().Parse(Body(json), typeof(Product)).GetPredicate<Product>();
         Assert.Equal(expected, string.Join(",", db.Products.Where(predicate).OrderBy(p => p.Id).Select(p => p.Id)));
     }
 
@@ -38,7 +38,7 @@ public class EfCoreTests
         using var db = CreateDb();
         string Sql(string json)
         {
-            var predicate = Parser().Parse(Json(json), typeof(Product)).GetPredicate<Product>();
+            var predicate = Parser().Parse(Body(json), typeof(Product)).GetPredicate<Product>();
             var lines = db.Products.Where(predicate).ToQueryString().Split('\n');
             return string.Join('\n', lines.Where(line => !line.StartsWith(".param")));
         }
@@ -53,7 +53,7 @@ public class EfCoreTests
         using var db = CreateDb();
         var request = new QueryRequest
         {
-            Filter = Json("""{"Id":{"gt":0}}"""),
+            Filter = Body("""{"Id":{"gt":0}}"""),
             Sort = new() { new() { Field = "Enabled", Desc = true }, new() { Field = "Rating", Desc = true } },
             Skip = 1,
             Take = 1
@@ -61,7 +61,19 @@ public class EfCoreTests
         Assert.Equal(1, Service<IQueryApplier>().Apply(db.Products, request).Single().Id);
     }
 
-    private static Db CreateDb()
+    [Theory]
+    [InlineData("""{"filter":{"category":{"ne":"Fruit"}},"sort":[{"field":"Id"}]}""", "2,3")]
+    [InlineData("""{"filter":{"category":{"isnull":true}}}""", "2")]
+    [InlineData("""{"filter":{"category":{"startswith":"F"}}}""", "1")]
+    [InlineData("""{"sort":[{"field":"category","desc":true}]}""", "1,3,2")]
+    public void Nested_fields_in_sql(string json, string expected)
+    {
+        using var db = CreateDb();
+        var applier = Service<IQueryApplier>(o => o.For<Product>(f => f.Allow(p => p.Id).Allow(p => p.Category.Name, name: "category")));
+        Assert.Equal(expected, string.Join(",", applier.Apply(db.Products, QueryRequest.FromJson(json)).Select(p => p.Id)));
+    }
+
+    internal static Db CreateDb()
     {
         var connection = new SqliteConnection("DataSource=:memory:");
         connection.Open();

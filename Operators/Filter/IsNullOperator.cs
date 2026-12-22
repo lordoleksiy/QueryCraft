@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq.Expressions;
 using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
@@ -13,7 +13,7 @@ namespace QueryCraft.Operators.Filter
         {
             if (!bool.TryParse(isNull.Text, out _isNull))
             {
-                throw new ArgumentException($"'is null' expects true or false (field '{fieldName}').");
+                throw new ArgumentException("'isnull' expects true or false.");
             }
         }
 

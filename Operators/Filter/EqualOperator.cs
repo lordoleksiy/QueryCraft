@@ -1,21 +1,14 @@
-﻿using System;
 using System.Linq.Expressions;
 using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
-using QueryCraft.Operators;
 
 namespace QueryCraft.Operators.Filter
 {
-    public class EqualOperator : FilterOperator
+    public class EqualOperator : ComparisonOperator
     {
-        public EqualOperator(ParameterExpression type, string fieldName, FilterValue value, ITypeConverter converter) : base(type, fieldName, value, converter)
+        public EqualOperator(ParameterExpression type, string fieldName, FilterValue value, ITypeConverter converter)
+            : base(type, fieldName, value, converter, ExpressionType.Equal)
         {
-        }
-
-        public override Expression<Func<T, bool>> GetPredicate<T>()
-        {
-            Expression body = Compare(ExpressionType.Equal, Property, Value);
-            return Expression.Lambda<Func<T, bool>>(body, TypeExpression);
         }
     }
 }

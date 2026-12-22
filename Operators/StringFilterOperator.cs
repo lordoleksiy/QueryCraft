@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq.Expressions;
 using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
@@ -15,12 +15,12 @@ namespace QueryCraft.Operators
         {
             if (Property.Type != typeof(string))
             {
-                throw new ArgumentException($"Text operators can only be used on string fields; '{fieldName}' is {Property.Type.Name}.");
+                throw new ArgumentException($"Text operators can only be used on string fields, not {Property.Type.Name}.");
             }
 
             if (value.IsNull)
             {
-                throw new ArgumentException($"Text operators require a value (field '{fieldName}').");
+                throw new ArgumentException("Text operators require a value.");
             }
 
             _methodName = methodName;

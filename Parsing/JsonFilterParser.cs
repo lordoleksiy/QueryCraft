@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -16,63 +16,68 @@ namespace QueryCraft.Parsing
                 return new AndNode(Array.Empty<FilterNode>());
             }
 
-            return Combine(filterBody.Select(entry => ParseEntry(entry.Key, ToJsonElement(entry.Value))).ToList());
+            return Combine(filterBody.Select(entry => ParseEntry(entry.Key, ToJsonElement(entry.Value), "")).ToList());
         }
 
-        private static FilterNode ParseEntry(string name, JsonElement body)
+        // parentPath and path locate the node in the JSON body, for error messages.
+        private static FilterNode ParseEntry(string name, JsonElement body, string parentPath)
         {
+            var path = parentPath.Length == 0 ? name : $"{parentPath}.{name}";
             switch (name)
             {
                 case "and":
-                    return new AndNode(ParseGroup(name, body));
+                    return new AndNode(ParseGroup(name, body, path));
                 case "or":
-                    return new OrNode(ParseGroup(name, body));
+                    return new OrNode(ParseGroup(name, body, path));
                 case "not":
-                    return new NotNode(ParseObject(name, body));
+                    return new NotNode(ParseObject(name, body, path));
                 default:
-                    return ParseField(name, body);
+                    return ParseField(name, body, path);
             }
         }
 
         // [{...}, {...}] - one child per element; {...} - one child per property.
-        private static List<FilterNode> ParseGroup(string name, JsonElement body)
+        private static List<FilterNode> ParseGroup(string name, JsonElement body, string path)
         {
             var children = body.ValueKind switch
             {
-                JsonValueKind.Array => body.EnumerateArray().Select(item => ParseObject(name, item)).ToList(),
-                JsonValueKind.Object => body.EnumerateObject().Select(p => ParseEntry(p.Name, p.Value)).ToList(),
+                JsonValueKind.Array => body.EnumerateArray().Select((item, i) => ParseObject(name, item, $"{path}[{i}]")).ToList(),
+                JsonValueKind.Object => body.EnumerateObject().Select(p => ParseEntry(p.Name, p.Value, path)).ToList(),
                 _ => new List<FilterNode>()
             };
 
-            return children.Count > 0 ? children : throw InvalidOperand(name);
+            return children.Count > 0
+                ? children
+                : throw InvalidFormat($"'{name}' expects a non-empty array of conditions.", path);
         }
 
         // Several conditions in one object are always joined with AND.
-        private static FilterNode ParseObject(string name, JsonElement body)
+        private static FilterNode ParseObject(string name, JsonElement body, string path)
         {
-            if (body.ValueKind != JsonValueKind.Object)
-            {
-                throw InvalidOperand(name);
-            }
+            var children = body.ValueKind == JsonValueKind.Object
+                ? body.EnumerateObject().Select(p => ParseEntry(p.Name, p.Value, path)).ToList()
+                : new List<FilterNode>();
 
-            var children = body.EnumerateObject().Select(p => ParseEntry(p.Name, p.Value)).ToList();
-            return children.Count > 0 ? Combine(children) : throw InvalidOperand(name);
+            return children.Count > 0
+                ? Combine(children)
+                : throw InvalidFormat($"A condition inside '{name}' must be an object like {{ \"field\": {{ \"eq\": value }} }}.", path);
         }
 
-        private static FilterNode ParseField(string field, JsonElement body)
+        private static FilterNode ParseField(string field, JsonElement body, string path)
         {
             var conditions = body.ValueKind == JsonValueKind.Object
-                ? body.EnumerateObject()
-                    .Select(p => (FilterNode)new ConditionNode(field, p.Name, ToFilterValue(field, p.Value)))
-                    .ToList()
+                ? body.EnumerateObject().Select(p => ParseCondition(field, p, $"{path}.{p.Name}")).ToList()
                 : new List<FilterNode>();
 
             return conditions.Count > 0
                 ? Combine(conditions)
-                : throw new ArgumentException($"Condition for field '{field}' must be an object like {{ \"eq\": value }}.");
+                : throw InvalidFormat("A field condition must be an object like { \"eq\": value }.", path);
         }
 
-        private static FilterValue ToFilterValue(string field, JsonElement value)
+        private static FilterNode ParseCondition(string field, JsonProperty condition, string path) =>
+            new ConditionNode(field, condition.Name, ToFilterValue(condition.Value, path), path);
+
+        private static FilterValue ToFilterValue(JsonElement value, string path)
         {
             switch (value.ValueKind)
             {
@@ -85,9 +90,9 @@ namespace QueryCraft.Parsing
                 case JsonValueKind.False:
                     return FilterValue.Scalar(value.GetRawText());
                 case JsonValueKind.Array:
-                    return FilterValue.List(value.EnumerateArray().Select(item => ToFilterValue(field, item)).ToList());
+                    return FilterValue.List(value.EnumerateArray().Select(item => ToFilterValue(item, path)).ToList());
                 default:
-                    throw new ArgumentException($"Unsupported value for field '{field}': {value.ValueKind}.");
+                    throw InvalidFormat("Unsupported value. Expected a string, number, boolean, null or array.", path);
             }
         }
 
@@ -109,7 +114,7 @@ namespace QueryCraft.Parsing
             return JsonSerializer.SerializeToElement(value);
         }
 
-        private static ArgumentException InvalidOperand(string name) =>
-            new ArgumentException($"Invalid value for operator '{name}'");
+        private static QueryCraftException InvalidFormat(string reason, string path) =>
+            new QueryCraftException(QueryErrorCode.InvalidFormat, reason, path);
     }
 }

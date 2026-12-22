@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq.Expressions;
 using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
@@ -17,7 +17,7 @@ namespace QueryCraft.Operators
                 throw new ArgumentException("Field name cannot be null or empty.", nameof(fieldName));
             }
 
-            Property = Expression.Property(type, fieldName);
+            Property = PropertyPath.Create(type, fieldName);
         }
         public FilterOperator(ParameterExpression type, string fieldName, FilterValue value, ITypeConverter converter) : this(type, fieldName)
         {

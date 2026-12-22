@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using QueryCraft.Interfaces;
 using QueryCraft.MVC;
 using QueryCraft.Querying;
@@ -52,7 +52,7 @@ public class QueryApplierTests
 
     [Fact]
     public void Rejects_sorting_by_non_comparable_field() =>
-        Assert.Contains("sorting", Assert.Throws<ArgumentException>(() => Service<IQueryApplier>().Apply(
+        Assert.Contains("sorting", Assert.Throws<QueryCraftException>(() => Service<IQueryApplier>().Apply(
             Array.Empty<Order>().AsQueryable(), new QueryRequest { Sort = new() { new() { Field = "Product" } } })).Message);
 
     [Fact]
@@ -61,7 +61,7 @@ public class QueryApplierTests
         Action<QueryCraftOptions> max2 = o => o.MaxTake = 2;
         Assert.Equal("1,2", Run("{}", max2));
         Assert.Equal("1", Run("""{"take":1}""", max2));
-        Assert.Throws<ArgumentException>(() => Run("""{"take":3}""", max2));
+        Assert.Throws<QueryCraftException>(() => Run("""{"take":3}""", max2));
     }
 
     [Fact]
@@ -82,24 +82,24 @@ public class QueryApplierTests
             """{"sort":[{"field":"Stock"}]}""",
         })
         {
-            Assert.Contains("doesn't exist", Assert.Throws<ArgumentException>(() => Run(json, rules)).Message);
+            Assert.Contains("doesn't exist", Assert.Throws<QueryCraftException>(() => Run(json, rules)).Message);
         }
 
         // IParser used directly follows the same rules, and so do derived types.
-        Assert.Throws<ArgumentException>(() => Match("""{"Price":{"gt":1}}""", Parser(rules)));
-        Assert.Throws<ArgumentException>(() => Parser(rules).Parse(Json("""{"Price":{"gt":1}}"""), typeof(SpecialProduct)));
+        Assert.Throws<QueryCraftException>(() => Match("""{"Price":{"gt":1}}""", Parser(rules)));
+        Assert.Throws<QueryCraftException>(() => Parser(rules).Parse(Body("""{"Price":{"gt":1}}"""), typeof(SpecialProduct)));
     }
 
     [Fact]
     public void Unconfigured_types_can_be_closed()
     {
-        Assert.Throws<ArgumentException>(() => Run("""{"sort":[{"field":"Id"}]}""", o => o.AllowUnconfiguredTypes = false));
-        Assert.Throws<ArgumentException>(() => Run("""{"filter":{"Id":{"eq":1}}}""", o => o.AllowUnconfiguredTypes = false));
+        Assert.Throws<QueryCraftException>(() => Run("""{"sort":[{"field":"Id"}]}""", o => o.AllowUnconfiguredTypes = false));
+        Assert.Throws<QueryCraftException>(() => Run("""{"filter":{"Id":{"eq":1}}}""", o => o.AllowUnconfiguredTypes = false));
     }
 
     [Fact]
-    public void Allow_accepts_only_direct_properties() =>
-        Assert.Throws<ArgumentException>(() => new QueryCraftOptions().For<Product>(f => f.Allow(p => p.Name.Length)));
+    public void Allow_accepts_only_properties() =>
+        Assert.Throws<ArgumentException>(() => new QueryCraftOptions().For<Product>(f => f.Allow(p => p.Name.Trim())));
 
     private class SpecialProduct : Product { }
 
