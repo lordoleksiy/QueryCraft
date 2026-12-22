@@ -1,12 +1,13 @@
 ﻿using System;
 using System.Linq.Expressions;
+using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
 
 namespace QueryCraft.Operators.Filter
 {
     public class GreaterThanOrEqualOperator : FilterOperator
     {
-        public GreaterThanOrEqualOperator(ParameterExpression type, string fieldName, string value, ITypeConverter converter) : base(type, fieldName, value, converter)
+        public GreaterThanOrEqualOperator(ParameterExpression type, string fieldName, FilterValue value, ITypeConverter converter) : base(type, fieldName, value, converter)
         {
         }
 

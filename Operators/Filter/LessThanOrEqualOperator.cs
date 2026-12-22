@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq.Expressions;
+using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
 using QueryCraft.Operators;
 
@@ -7,7 +8,7 @@ namespace QueryCraft.Operators.Filter
 {
     public class LessThanOrEqualOperator : FilterOperator
     {
-        public LessThanOrEqualOperator(ParameterExpression type, string fieldName, string value, ITypeConverter converter) : base(type, fieldName, value, converter)
+        public LessThanOrEqualOperator(ParameterExpression type, string fieldName, FilterValue value, ITypeConverter converter) : base(type, fieldName, value, converter)
         {
         }
 

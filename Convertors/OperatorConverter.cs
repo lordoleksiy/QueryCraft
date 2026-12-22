@@ -4,7 +4,8 @@ using System.Collections.Generic;
 using System.Linq.Expressions;
 using QueryCraft.Interfaces;
 using QueryCraft.Operators;
-using System.ComponentModel;
+using QueryCraft.Filtering;
+using System.Reflection;
 
 namespace QueryCraft.Convertors
 {
@@ -24,17 +25,34 @@ namespace QueryCraft.Convertors
                 {
                     throw new ArgumentException($"The value associated with key '{key}' in the options dictionary must be a subclass of FilterOperator.");
                 }
-                if (operatorFactories.ContainsKey(key))
-                {
-                    operatorFactories[key] = (type, fieldName, value, converter) => Activator.CreateInstance(options[key], type, fieldName, value) as FilterOperator;
-                }
-                else
-                {
-                    operatorFactories.Add(key, (type, fieldName, value, converter) => Activator.CreateInstance(options[key], type, fieldName, value) as FilterOperator);
-                }
+                operatorFactories[NormalizeName(key)] = CreateFactory(key, options[key]);
             }
         }
-        private readonly Dictionary<string, Func<ParameterExpression, string, string, ITypeConverter, FilterOperator>> operatorFactories = new Dictionary<string, Func<ParameterExpression, string, string, ITypeConverter, FilterOperator>>()
+
+        // Preferred constructor is the same as in built-in operators. The older one, without a converter,
+        // receives the value as text.
+        private static Func<ParameterExpression, string, FilterValue, ITypeConverter, FilterOperator> CreateFactory(string name, Type operatorType)
+        {
+            var constructor = operatorType.GetConstructor(new[] { typeof(ParameterExpression), typeof(string), typeof(FilterValue), typeof(ITypeConverter) });
+            if (constructor != null)
+            {
+                return (type, fieldName, value, converter) =>
+                    (FilterOperator)constructor.Invoke(BindingFlags.DoNotWrapExceptions, null, new object[] { type, fieldName, value, converter }, null);
+            }
+
+            var textConstructor = operatorType.GetConstructor(new[] { typeof(ParameterExpression), typeof(string), typeof(string) });
+            if (textConstructor != null)
+            {
+                return (type, fieldName, value, converter) =>
+                    (FilterOperator)textConstructor.Invoke(BindingFlags.DoNotWrapExceptions, null, new object[] { type, fieldName, value.ToString() }, null);
+            }
+
+            throw new ArgumentException($"Operator '{name}' ({operatorType.Name}) must have a public constructor (ParameterExpression, string, FilterValue, ITypeConverter).");
+        }
+
+        private static string NormalizeName(string name) => name.ToLowerInvariant().Replace(" ", "");
+
+        private readonly Dictionary<string, Func<ParameterExpression, string, FilterValue, ITypeConverter, FilterOperator>> operatorFactories = new Dictionary<string, Func<ParameterExpression, string, FilterValue, ITypeConverter, FilterOperator>>()
         {
             { "eq", (type, fieldName, value, typeConverter) => new EqualOperator(type, fieldName, value, typeConverter) },
             { "ne", (type, fieldName, value, typeConverter) => new NotEqualOperator(type, fieldName, value, typeConverter) },
@@ -48,12 +66,12 @@ namespace QueryCraft.Convertors
             { "endswith", (type, fieldName, value, typeConverter) => new EndsWithOperator(type, fieldName, value, typeConverter) },
             { "between", (type, fieldName, value, typeConverter) => new BetweenOperator(type, fieldName, value, typeConverter) },
             { "isnull", (type, fieldName, value, typeConverter) => new IsNullOperator(type, fieldName, value, typeConverter) },
-            { "contains", (type, fieldName, value, typeConverter) => new IsNullOperator(type, fieldName, value, typeConverter) },
+            { "contains", (type, fieldName, value, typeConverter) => new ContainsOperator(type, fieldName, value, typeConverter) },
         };
 
-        public FilterOperator ConvertToFilterOperator(ParameterExpression type, string operat, string fieldName, string value)
+        public FilterOperator ConvertToFilterOperator(ParameterExpression type, string operat, string fieldName, FilterValue value)
         {
-            if (!operatorFactories.TryGetValue(operat.ToLower().Replace(" ", ""), out var factory))
+            if (!operatorFactories.TryGetValue(NormalizeName(operat), out var factory))
             {
                 throw new ArgumentException($"Unknown operator: {operat}", nameof(operat));
             }

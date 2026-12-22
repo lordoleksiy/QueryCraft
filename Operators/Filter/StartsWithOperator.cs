@@ -1,20 +1,14 @@
-﻿using System;
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
+using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
 
 namespace QueryCraft.Operators.Filter
 {
-    public class StartsWithOperator : FilterOperator
+    public class StartsWithOperator : StringFilterOperator
     {
-        public StartsWithOperator(ParameterExpression type, string fieldName, string value, ITypeConverter converter) : base(type, fieldName, value, converter)
+        public StartsWithOperator(ParameterExpression type, string fieldName, FilterValue value, ITypeConverter converter)
+            : base(type, fieldName, value, converter, nameof(string.StartsWith))
         {
-        }
-
-        public override Expression<Func<T, bool>> GetPredicate<T>()
-        {
-            Expression body = Expression.Call(Property, typeof(string).GetMethod("StartsWith", new[] { typeof(string) }), Value);
-
-            return Expression.Lambda<Func<T, bool>>(body, TypeExpression);
         }
     }
 }

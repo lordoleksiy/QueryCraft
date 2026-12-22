@@ -1,0 +1,51 @@
+# QueryCraft
+
+Turns a JSON filter body (`Dictionary<string, object>`) into `Expression<Func<T,bool>>` for LINQ/EF.
+.NET library, netstandard2.1, NuGet package v0.0.1.
+
+## Commands
+- Build: `dotnet build` at repo root. Do not add a solution file there: the bare command (also used in CI) would become ambiguous.
+- Tests: `dotnet test tests/QueryCraft.Tests` (xunit, net8.0, includes EF Core SQLite translation). CI does not run them.
+- Release: push tag `X.Y.Z`. `.github/workflows/main.yml` packs and pushes to GitHub Packages and nuget.org.
+- Deps: System.Text.Json, Microsoft.Extensions.DependencyInjection.Abstractions.
+- Sample app: separate repo, github.com/lordoleksiy/QueryCraft.SampleApp.
+
+## Map
+- `Filtering/`: `FilterNode` tree (`AndNode`, `OrNode`, `NotNode`, `ConditionNode`) and `FilterValue` (null, scalar text or list). Knows nothing about JSON or LINQ.
+- `Parsing/JsonFilterParser.cs`: JSON body to `FilterNode`.
+- `Parsing/LinqFilterBuilder.cs`: `FilterNode` to `IOperator` tree.
+- `Parsing/BodyParser.cs`: `IParser` entry point; chains the two above.
+- `Operators/`: `IOperator`, `BaseOperator` (holds ParameterExpression), `FilterOperator` (Property = MemberExpression, Value = typed constant), `StringFilterOperator` (startswith, endswith, contains).
+- `Operators/Filter/`: eq, ne, gt, lt, gte, lte, in, nin, startswith, endswith, between, isnull, contains.
+- `Operators/Logical/`: And, Or, Not, True.
+- `Convertors/OperatorConverter.cs`: op-name to factory dictionary. Names are lowercased, spaces removed.
+- `Convertors/TypeConverter.cs`: `FilterValue` to typed value, culture-invariant. Namespace `QueryCraft.TypeConversations` (does not match folder).
+- `Convertors/GenericTypeConverter.cs`: internal, unused. Dead code.
+- `Extensions/TypeExtensions.cs`: IsComparable, TryGetDictionary, TryGetListofDictionaries.
+- `MVC/DependencyRegistrar.cs`: `services.RegisterQueryCraft(opt => ...)`.
+- `MVC/QueryCraftOptions.cs`: ConverterTypes (Type to Func<string,object>), ConverterOperators (name to FilterOperator subclass).
+- `README.md`: usage. `Operators.md`: JSON example per operator.
+
+## Request flow
+1. `IParser.Parse(dict, typeof(T))`, then `op.GetPredicate<T>()`.
+2. JsonFilterParser: `and`/`or` take a list or an object, `not` an object, any other key is a property name with `{ "<op>": value }`.
+3. Several keys in one object = AND, everywhere except the object form of `or`. Empty body = empty `AndNode` = TrueOperator.
+4. LinqFilterBuilder checks that the property exists; OperatorConverter creates the operator, which converts the value to the property type.
+5. Invalid filters throw `ArgumentException`.
+
+## How to extend (new filter operator)
+1. Add class in `Operators/Filter/` deriving `FilterOperator`. Ctor: `(ParameterExpression, string fieldName, FilterValue value, ITypeConverter)`.
+2. Register its name in the OperatorConverter dictionary.
+3. Add a JSON example to `Operators.md` and a case to `FilterTests`.
+
+New input format: produce a `FilterNode` tree and pass it to `LinqFilterBuilder`.
+
+## Conventions
+- JSON operator names: lowercase, no spaces.
+- Convert values through TypeConverter, not directly.
+- Property lookup: `Type.GetProperty(name)`, top level only.
+
+## Known issues
+1. Only top-level properties, case-sensitive. Every public property is filterable: no allow-list.
+2. Values are inlined as constants, so EF Core does not parameterize them.
+3. No sorting or pagination (roadmap).

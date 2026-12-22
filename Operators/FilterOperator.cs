@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Linq.Expressions;
-using QueryCraft.Extensions;
+using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
 
 namespace QueryCraft.Operators
@@ -19,16 +19,16 @@ namespace QueryCraft.Operators
 
             Property = Expression.Property(type, fieldName);
         }
-        public FilterOperator(ParameterExpression type, string fieldName, string value, ITypeConverter converter) : this(type, fieldName)
+        public FilterOperator(ParameterExpression type, string fieldName, FilterValue value, ITypeConverter converter) : this(type, fieldName)
         {
             if (converter == null)
             {
                 throw new ArgumentNullException(nameof(converter));
             }
 
-            if (string.IsNullOrEmpty(value))
+            if (value == null)
             {
-                throw new ArgumentException("Value cannot be null or empty.", nameof(value));
+                throw new ArgumentNullException(nameof(value));
             }
 
             Value = converter.GetTypedValueExpression(value, Property.Type);

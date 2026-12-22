@@ -1,12 +1,13 @@
 ﻿using System;
 using System.Linq.Expressions;
+using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
 
 namespace QueryCraft.Operators.Filter
 {
     public class LessThanOperator : FilterOperator
     {
-        public LessThanOperator(ParameterExpression type, string fieldName, string value, ITypeConverter converter) : base(type, fieldName, value, converter)
+        public LessThanOperator(ParameterExpression type, string fieldName, FilterValue value, ITypeConverter converter) : base(type, fieldName, value, converter)
         {
         }
 

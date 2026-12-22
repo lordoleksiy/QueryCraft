@@ -1,407 +1,194 @@
 # QueryCraft Operators
 
-
-
 QueryCraft supports a variety of operators that enable flexible and expressive filtering when constructing API requests. Here is a breakdown of supported operators along with examples of their usage:
 
+Rules:
 
+- The request body is the filter itself, without a wrapper object. An empty body matches everything.
+- Operator names ignore case and spaces: `isNull`, `isnull` and `is null` are the same.
+- Several conditions in one object are joined with AND: `{ "field1": { "gt": 1, "lt": 5 } }`. The exception is `or` given an object, `{ "or": { ... } }`, which joins its fields with OR.
+- `eq` and `ne` accept `null` for nullable fields.
+- Numbers and dates do not depend on the server culture: use `1.5` and ISO 8601 dates.
+- Invalid filters throw `ArgumentException`.
 
 ## Equality (Eq)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "field1": {
-
-   "eq": "value1"
-
+    "eq": "value1"
   }
-
- }
-
 }
-
 ```
-
-
 
 ## Inequality (Ne)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "field2": {
-
-   "ne": "value2"
-
+    "ne": "value2"
   }
-
- }
-
 }
-
 ```
-
-
 
 ## Greater Than (Gt)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "field3": {
-
-   "gt": 10
-
+    "gt": 10
   }
-
- }
-
 }
-
 ```
-
-
 
 ## Less Than (Lt)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "field4": {
-
-   "lt": 20
-
+    "lt": 20
   }
-
- }
-
 }
-
 ```
-
-
 
 ## Greater Than or Equal To (Gte)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "field5": {
-
-   "gte": 100
-
+    "gte": 100
   }
-
- }
-
 }
-
 ```
-
-
 
 ## Less Than or Equal To (Lte)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "field6": {
-
-   "lte": 200
-
+    "lte": 200
   }
-
- }
-
 }
-
 ```
-
-
 
 ## In (In)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "field7": {
-
-   "in": ["value3", "value4", "value5"]
-
+    "in": ["value3", "value4", "value5"]
   }
-
- }
-
 }
-
 ```
-
-
 
 ## Not In (Nin)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "field8": {
-
-   "nin": ["value6", "value7"]
-
+    "nin": ["value6", "value7"]
   }
-
- }
-
 }
-
 ```
-
-
 
 ## Starts With (StartsWith)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "field11": {
-
-   "startsWith": "abc"
-
+    "startsWith": "abc"
   }
-
- }
-
 }
-
 ```
-
-
 
 ## Ends With (EndsWith)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "field12": {
-
-   "endsWith": "xyz"
-
+    "endsWith": "xyz"
   }
-
- }
-
 }
-
 ```
 
+## Contains (Contains)
 
+```json
+{
+  "field14": {
+    "contains": "abc"
+  }
+}
+```
 
 ## Between (Between)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "field13": {
-
-   "between": [10, 20]
-
+    "between": [10, 20]
   }
-
- }
-
 }
-
 ```
-
-
 
 ## Is Null (IsNull)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "field15": {
-
-   "isNull": true
-
+    "isNull": true
   }
-
- }
-
 }
-
 ```
-
-
 
 ## Logical AND (And)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "and": [
-
-   {
-
-    "field1": {
-
-     "eq": "value1"
-
+    {
+      "field1": {
+        "eq": "value1"
+      }
+    },
+    {
+      "field2": {
+        "gt": 10
+      }
     }
-
-   },
-
-   {
-
-    "field2": {
-
-     "gt": 10
-
-    }
-
-   }
-
   ]
-
- }
-
 }
-
 ```
-
-
 
 ## Logical OR (Or)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "or": [
-
-   {
-
-    "field3": {
-
-     "lt": 5
-
+    {
+      "field3": {
+        "lt": 5
+      }
+    },
+    {
+      "field4": {
+        "gte": 100
+      }
     }
-
-   },
-
-   {
-
-    "field4": {
-
-     "gte": 100
-
-    }
-
-   }
-
   ]
-
- }
-
 }
-
 ```
-
-
 
 ## Logical NOT (Not)
 
-
-
 ```json
-
 {
-
- "filter": {
-
   "not": {
-
-   "field5": {
-
-    "eq": "value2"
-
-   }
-
+    "field5": {
+      "eq": "value2"
+    }
   }
-
- }
-
 }
-
 ```
 
 These operators provide powerful capabilities for constructing dynamic and sophisticated queries in your API requests using the QueryCraft library.
@@ -411,7 +198,7 @@ These operators provide powerful capabilities for constructing dynamic and sophi
 1. Using the logical AND operator:
 
 ```json
-"filter": {
+{
   "and": [
     {
       "field1": {
@@ -435,7 +222,7 @@ These operators provide powerful capabilities for constructing dynamic and sophi
 2. Using the logical OR operator with nested AND conditions:
 
 ```json
-"filter": {
+{
   "or": [
     {
       "and": [
@@ -477,7 +264,7 @@ These operators provide powerful capabilities for constructing dynamic and sophi
 3. Multiple conditions with various operators:
 
 ```json
-"filter": {
+{
   "field6": {
     "gt": "2021-01-01T00:00:00"
   },
@@ -499,7 +286,7 @@ These operators provide powerful capabilities for constructing dynamic and sophi
 4. Hybrid structure with both OR and nested AND conditions:
 
 ```json
-"filter": {
+{
   "or": [
     {
       "and": {
@@ -544,5 +331,4 @@ These operators provide powerful capabilities for constructing dynamic and sophi
 ```
 
 These examples now use generic field names (field1, field2, etc.) for better readability.
-
 

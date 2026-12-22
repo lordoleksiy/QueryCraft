@@ -1,6 +1,9 @@
-﻿using QueryCraft.Interfaces;
+﻿using QueryCraft.Filtering;
+using QueryCraft.Interfaces;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Globalization;
 using System.Linq.Expressions;
 
 namespace QueryCraft.TypeConversations
@@ -12,64 +15,76 @@ namespace QueryCraft.TypeConversations
         {
             foreach (var key in options.Keys)
             {
-                if (Converters.ContainsKey(key))
-                {
-                    Converters[key] = options[key];
-                }
-                else
-                {
-                    Converters.Add(key, options[key]);
-                }
+                Converters[key] = options[key];
             }
         }
+
+        // Nullable types fall back to the converter of the underlying type; other types to TypeDescriptor.
         private readonly Dictionary<Type, Func<string, object>> Converters = new Dictionary<Type, Func<string, object>>()
         {
-            { typeof(DateTime), value => DateTime.Parse(value) },
-            { typeof(DateTime?), value => string.IsNullOrWhiteSpace(value) ? (DateTime?)null : DateTime.Parse(value) },
-            { typeof(int), value => int.Parse(value) },
-            { typeof(int?), value => string.IsNullOrWhiteSpace(value) ? (int?)null : int.Parse(value) },
+            { typeof(DateTime), value => DateTime.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind) },
+            { typeof(int), value => int.Parse(value, CultureInfo.InvariantCulture) },
             { typeof(bool), value => bool.Parse(value) },
-            { typeof(bool?), value => string.IsNullOrWhiteSpace(value) ? (bool?)null : bool.Parse(value) },
-            { typeof(double), value => double.Parse(value) },
-            { typeof(double?), value => string.IsNullOrWhiteSpace(value) ? (double?)null : double.Parse(value) },
+            { typeof(double), value => double.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture) },
             { typeof(string), value => value },
-            { typeof(Guid), value => Guid.Parse(value) },
-            { typeof(Guid?), value => string.IsNullOrEmpty(value) ? (Guid?)null : Guid.Parse(value) }
+            { typeof(Guid), value => Guid.Parse(value) }
         };
 
-        public object GetTypedValue(string value, Type type)
+        public object GetTypedValue(FilterValue value, Type type)
         {
-            if (Converters.TryGetValue(type, out var converter))
+            var underlyingType = Nullable.GetUnderlyingType(type);
+
+            if (value.IsList)
             {
-                return converter.DynamicInvoke(value);
+                throw new ArgumentException($"Expected a single value but got a list: {value}");
             }
 
-            return Convert.ChangeType(value, type);
-        }
-
-        public Expression GetTypedValueExpression(string value, Type type) => Expression.Constant(GetTypedValue(value, type));
-
-        public List<object> GetTypedList(Type type, string value)
-        {
-            var elements = value.Trim('[', ']').Split(',');
-            var list = new List<object>();
-            foreach (var element in elements)
+            if (value.IsNull)
             {
-                list.Add(GetTypedValue(element, type));
+                return !type.IsValueType || underlyingType != null
+                    ? (object)null
+                    : throw new ArgumentException($"null is not a valid value for type {type.Name}.");
             }
-            return list;
+
+            try
+            {
+                if (Converters.TryGetValue(type, out var converter))
+                {
+                    return converter(value.Text);
+                }
+
+                if (underlyingType != null)
+                {
+                    return string.IsNullOrWhiteSpace(value.Text) ? null : GetTypedValue(value, underlyingType);
+                }
+
+                return TypeDescriptor.GetConverter(type).ConvertFromInvariantString(value.Text);
+            }
+            catch (Exception ex) when (!(ex is ConversionException))
+            {
+                throw new ConversionException($"Value '{value.Text}' is not valid for type {type.Name}.", ex);
+            }
         }
 
-        public Array GetTypedArray(Type type, string value)
-        {
-            var elements = value.Trim('[', ']').Split(',');
-            Array array = Array.CreateInstance(type, elements.Length);
+        public Expression GetTypedValueExpression(FilterValue value, Type type) =>
+            Expression.Constant(GetTypedValue(value, type), type);
 
-            for (int i = 0; i < elements.Length; i++)
+        public Array GetTypedArray(FilterValue value, Type elementType)
+        {
+            var items = value.IsList ? value.Items : new[] { value };
+            var array = Array.CreateInstance(elementType, items.Count);
+
+            for (int i = 0; i < items.Count; i++)
             {
-                array.SetValue(GetTypedValue(elements[i], type), i);
+                array.SetValue(GetTypedValue(items[i], elementType), i);
             }
             return array;
+        }
+
+        // Marks an already described failure so the nullable -> underlying recursion does not wrap it twice.
+        private sealed class ConversionException : ArgumentException
+        {
+            public ConversionException(string message, Exception inner) : base(message, inner) { }
         }
     }
 }

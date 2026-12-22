@@ -1,4 +1,4 @@
-﻿using QueryCraft.Extensions;
+﻿using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
 using QueryCraft.Operators;
 using System;
@@ -10,12 +10,12 @@ namespace QueryCraft.Operators.Filter
     {
         private readonly object from;
         private readonly object to;
-        public BetweenOperator(ParameterExpression type, string fieldName, string value, ITypeConverter converter) : base(type, fieldName)
+        public BetweenOperator(ParameterExpression type, string fieldName, FilterValue value, ITypeConverter converter) : base(type, fieldName)
         {
-            var array = converter.GetTypedArray(Property.Type, value);
+            var array = converter.GetTypedArray(value, Property.Type);
             if (array.Length != 2)
             {
-                throw new ArgumentException("The value string should represent an array with exactly two elements.", nameof(value));
+                throw new ArgumentException("'between' expects an array with exactly two elements.", nameof(value));
             }
 
             from = array.GetValue(0);
