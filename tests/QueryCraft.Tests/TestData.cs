@@ -37,8 +37,11 @@ public static class TestData
         JsonSerializer.Deserialize<Dictionary<string, object>>(json);
 
     public static IParser Parser(Action<QueryCraftOptions> configure = null) =>
+        Service<IParser>(configure);
+
+    public static T Service<T>(Action<QueryCraftOptions> configure = null) =>
         new ServiceCollection().RegisterQueryCraft(configure ?? (_ => { }))
-            .BuildServiceProvider().CreateScope().ServiceProvider.GetRequiredService<IParser>();
+            .BuildServiceProvider().CreateScope().ServiceProvider.GetRequiredService<T>();
 
     /// <summary>Ids of matching products, e.g. "1,3".</summary>
     public static string Match(string json, IParser parser = null) => Match(Json(json), parser);

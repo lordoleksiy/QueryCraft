@@ -10,7 +10,7 @@ namespace QueryCraft.Operators.Filter
     {
         public InOperator(ParameterExpression type, string fieldName, FilterValue values, ITypeConverter converter) : base(type, fieldName)
         {
-            Value = Expression.Constant(converter.GetTypedArray(values, Property.Type));
+            Value = ValueExpression.Create(converter.GetTypedArray(values, Property.Type), Property.Type.MakeArrayType());
         }
 
         public override Expression<Func<T, bool>> GetPredicate<T>()

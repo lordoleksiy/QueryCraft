@@ -25,8 +25,8 @@ namespace QueryCraft.Operators.Filter
         public override Expression<Func<TEntity, bool>> GetPredicate<TEntity>()
         {
             Expression body = Expression.AndAlso(
-                Expression.GreaterThanOrEqual(Property, Expression.Constant(from, Property.Type)),
-                Expression.LessThanOrEqual(Property, Expression.Constant(to, Property.Type))
+                Compare(ExpressionType.GreaterThanOrEqual, Property, ValueExpression.Create(from, Property.Type)),
+                Compare(ExpressionType.LessThanOrEqual, Property, ValueExpression.Create(to, Property.Type))
             );
 
             return Expression.Lambda<Func<TEntity, bool>>(body, TypeExpression);

@@ -33,5 +33,17 @@ namespace QueryCraft.Operators
 
             Value = converter.GetTypedValueExpression(value, Property.Type);
         }
+
+        protected static Expression Compare(ExpressionType comparison, Expression left, Expression right)
+        {
+            try
+            {
+                return Expression.MakeBinary(comparison, left, right);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new ArgumentException($"Comparison {comparison} is not supported for type {left.Type.Name}.", ex);
+            }
+        }
     }
 }

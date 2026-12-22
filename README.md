@@ -10,7 +10,9 @@ QueryCraft is a powerful library designed to seamlessly integrate JSON-based fil
   
 - **Extensible Operator Support:** QueryCraft supports a wide range of operators, including equality (`eq`), inequality (`ne`), greater than (`gt`), less than (`lt`), greater than or equal to (`gte`), less than or equal to (`lte`), `in`, `not in` (`nin`), starts with (`startswith`), ends with (`endswith`), `between`, `is null` (`is null`), and more. This allows you to express diverse filtering conditions with ease.
   
-- **Pagination and Sorting (Future Feature):** While currently focused on filtering, QueryCraft is designed with extensibility in mind and will soon support pagination and sorting, providing a comprehensive solution for querying and manipulating data.
+- **Sorting and Pagination:** `IQueryApplier` applies a filter, sorting and paging to any `IQueryable<T>` in one call.
+
+- **Field Allow-List:** Choose which fields clients may filter and sort by, and limit the page size.
 
 # Getting Started with QueryCraft
 
@@ -63,6 +65,47 @@ namespace QueryCraft.SampleApp.Controllers
         }
     }
 ```
+## Sorting and pagination
+Inject `IQueryApplier` and accept a `QueryRequest`:
+```csharp
+[HttpPost("search")]
+public IActionResult Search(QueryRequest request, [FromServices] IQueryApplier applier)
+{
+    try
+    {
+        var total = applier.ApplyFilter(_dbContext.Products, request).Count();
+        var items = applier.Apply(_dbContext.Products, request).ToList();
+        return Ok(new { total, items });
+    }
+    catch (ArgumentException ex)
+    {
+        return BadRequest(ex.Message);
+    }
+}
+```
+```json
+{
+  "filter": { "Price": { "gt": 100 } },
+  "sort": [{ "field": "Price", "desc": true }, { "field": "Id" }],
+  "skip": 20,
+  "take": 10
+}
+```
+Every part is optional. When paging, sort by a unique field last (such as `Id`), otherwise the database may repeat or skip rows between pages.
+
+## Restricting fields
+By default clients can filter and sort by every public property. For a public API, list the allowed ones:
+```csharp
+builder.Services.RegisterQueryCraft(opt =>
+{
+    opt.For<Product>(f => f
+        .Allow(p => p.Name)
+        .Allow(p => p.Price)
+        .Allow(p => p.Description, sort: false));
+    opt.AllowUnconfiguredTypes = false; // types without rules expose nothing
+    opt.MaxTake = 100;                  // larger "take" is rejected; also the default page size
+});
+```
 ## Examples
 Example of web api project that uses this package you can find here: https://github.com/lordoleksiy/QueryCraft.SampleApp
 
@@ -77,7 +120,7 @@ QueryCraft is licensed under the MIT License, ensuring that you can use, modify,
 
 ## Roadmap
 
-Our roadmap includes adding support for pagination and sorting, expanding operator support, and enhancing the library based on user feedback and requirements. Stay tuned for updates!
+Our roadmap includes more input formats (such as query strings), expanding operator support, and enhancing the library based on user feedback and requirements. Stay tuned for updates!
 
 ## About the Authors
 

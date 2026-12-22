@@ -1,5 +1,6 @@
 ﻿using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
+using QueryCraft.Operators;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -67,7 +68,7 @@ namespace QueryCraft.TypeConversations
         }
 
         public Expression GetTypedValueExpression(FilterValue value, Type type) =>
-            Expression.Constant(GetTypedValue(value, type), type);
+            ValueExpression.Create(GetTypedValue(value, type), type);
 
         public Array GetTypedArray(FilterValue value, Type elementType)
         {

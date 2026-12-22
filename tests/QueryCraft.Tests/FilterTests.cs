@@ -78,6 +78,8 @@ public class FilterTests
     [InlineData("""{"Stock":{"eq":[1]}}""", "single value")]
     [InlineData("""{"Stock":{"eq":{"a":1}}}""", "Unsupported value")]
     [InlineData("""{"Stock":{"between":[1]}}""", "exactly two")]
+    [InlineData("""{"Name":{"gt":"A"}}""", "not supported for type String")]
+    [InlineData("""{"Enabled":{"between":[true,false]}}""", "not supported for type Boolean")]
     [InlineData("""{"Stock":{"startswith":"1"}}""", "string fields")]
     [InlineData("""{"Name":{"contains":null}}""", "require a value")]
     [InlineData("""{"Name":{"isnull":"maybe"}}""", "true or false")]

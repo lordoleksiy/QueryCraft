@@ -4,6 +4,7 @@ using System.Linq;
 using System.Linq.Expressions;
 using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
+using QueryCraft.MVC;
 using QueryCraft.Operators;
 using QueryCraft.Operators.Logical;
 
@@ -13,10 +14,12 @@ namespace QueryCraft.Parsing
     public class LinqFilterBuilder
     {
         private readonly IOperatorConverter _operatorConverter;
+        private readonly QueryCraftOptions _options;
 
-        public LinqFilterBuilder(IOperatorConverter operatorConverter)
+        public LinqFilterBuilder(IOperatorConverter operatorConverter, QueryCraftOptions options = null)
         {
             _operatorConverter = operatorConverter ?? throw new ArgumentNullException(nameof(operatorConverter));
+            _options = options ?? new QueryCraftOptions();
         }
 
         public IOperator Build(FilterNode filter, Type type) =>
@@ -35,10 +38,7 @@ namespace QueryCraft.Parsing
                 case NotNode notNode:
                     return new NotOperator(Build(notNode.Operand, parameter), parameter);
                 case ConditionNode condition:
-                    if (parameter.Type.GetProperty(condition.Field) == null)
-                    {
-                        throw new ArgumentException($"Field with name {condition.Field} doesn't exist in specified model.");
-                    }
+                    _options.GetFilterProperty(parameter.Type, condition.Field); // throws if missing or not allowed
                     return _operatorConverter.ConvertToFilterOperator(parameter, condition.Operator, condition.Field, condition.Value);
                 default:
                     throw new ArgumentException($"Unsupported filter node: {node?.GetType().Name ?? "null"}", nameof(node));

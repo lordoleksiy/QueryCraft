@@ -13,7 +13,7 @@ namespace QueryCraft.Operators.Filter
 
         public override Expression<Func<T, bool>> GetPredicate<T>()
         {
-            Expression body = Expression.GreaterThanOrEqual(Property, Value);
+            Expression body = Compare(ExpressionType.GreaterThanOrEqual, Property, Value);
             return Expression.Lambda<Func<T, bool>>(body, TypeExpression);
         }
     }

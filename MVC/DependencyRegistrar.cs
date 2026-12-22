@@ -2,6 +2,7 @@
 using QueryCraft.Convertors;
 using QueryCraft.Interfaces;
 using QueryCraft.Parsing;
+using QueryCraft.Querying;
 using QueryCraft.TypeConversations;
 using System;
 
@@ -21,7 +22,9 @@ namespace QueryCraft.MVC
 
             RegisterTypeConverter(services, options);
             RegisterOperatorConverter(services, options);
+            services.AddSingleton(options);
             services.AddScoped<IParser, BodyParser>();
+            services.AddScoped<IQueryApplier, QueryApplier>();
             return services;
         }
 

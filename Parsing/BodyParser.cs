@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using QueryCraft.Interfaces;
+using QueryCraft.MVC;
 using QueryCraft.Operators;
 
 namespace QueryCraft.Parsing
@@ -10,9 +11,9 @@ namespace QueryCraft.Parsing
         private readonly JsonFilterParser _jsonParser = new JsonFilterParser();
         private readonly LinqFilterBuilder _linqBuilder;
 
-        public BodyParser(IOperatorConverter operatorConverter)
+        public BodyParser(IOperatorConverter operatorConverter, QueryCraftOptions options = null)
         {
-            _linqBuilder = new LinqFilterBuilder(operatorConverter);
+            _linqBuilder = new LinqFilterBuilder(operatorConverter, options);
         }
 
         public IOperator Parse(Dictionary<string, object> filterBody, Type type) =>

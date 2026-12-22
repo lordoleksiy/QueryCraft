@@ -14,7 +14,7 @@ namespace QueryCraft.Operators.Filter
 
         public override Expression<Func<T, bool>> GetPredicate<T>()
         {
-            Expression body = Expression.NotEqual(Property, Value);
+            Expression body = Compare(ExpressionType.NotEqual, Property, Value);
             return Expression.Lambda<Func<T, bool>>(body, TypeExpression);
         }
     }
