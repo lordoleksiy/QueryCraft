@@ -1,14 +1,15 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq.Expressions;
+using QueryCraft.Filtering;
 
 namespace QueryCraft.Interfaces
 {
     public interface ITypeConverter
     {
-        object GetTypedValue(string value, Type type);
-        Expression GetTypedValueExpression(string value, Type type);
-        List<object> GetTypedList(Type type, string value);
-        Array GetTypedArray(Type type, string value);
+        object GetTypedValue(FilterValue value, Type type);
+        Expression GetTypedValueExpression(FilterValue value, Type type);
+
+        /// <summary>Converts a list; a single value becomes a one-element array.</summary>
+        Array GetTypedArray(FilterValue value, Type elementType);
     }
 }

@@ -1,20 +1,14 @@
-﻿using QueryCraft.Interfaces;
-using System;
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
+using QueryCraft.Filtering;
+using QueryCraft.Interfaces;
 
 namespace QueryCraft.Operators.Filter
 {
-    public class ContainsOperator : FilterOperator
+    public class ContainsOperator : StringFilterOperator
     {
-        public ContainsOperator(ParameterExpression type, string fieldName, string value, ITypeConverter converter) : base(type, fieldName, value, converter)
+        public ContainsOperator(ParameterExpression type, string fieldName, FilterValue value, ITypeConverter converter)
+            : base(type, fieldName, value, converter, nameof(string.Contains))
         {
-        }
-
-        public override Expression<Func<T, bool>> GetPredicate<T>()
-        {
-            Expression body = Expression.Call(Property, typeof(string).GetMethod("Contains", new[] { typeof(string) }), Value);
-
-            return Expression.Lambda<Func<T, bool>>(body, TypeExpression);
         }
     }
 }

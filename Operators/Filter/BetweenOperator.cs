@@ -1,4 +1,4 @@
-﻿using QueryCraft.Extensions;
+using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
 using QueryCraft.Operators;
 using System;
@@ -10,26 +10,26 @@ namespace QueryCraft.Operators.Filter
     {
         private readonly object from;
         private readonly object to;
-        public BetweenOperator(ParameterExpression type, string fieldName, string value, ITypeConverter converter) : base(type, fieldName)
+        public BetweenOperator(ParameterExpression type, string fieldName, FilterValue value, ITypeConverter converter) : base(type, fieldName)
         {
-            var array = converter.GetTypedArray(Property.Type, value);
+            var array = converter.GetTypedArray(value, Property.Type);
             if (array.Length != 2)
             {
-                throw new ArgumentException("The value string should represent an array with exactly two elements.", nameof(value));
+                throw new ArgumentException("'between' expects an array with exactly two elements.");
             }
 
             from = array.GetValue(0);
             to = array.GetValue(1);
+            CreateBody(); // reports unsupported types while the filter is being parsed
         }
 
         public override Expression<Func<TEntity, bool>> GetPredicate<TEntity>()
         {
-            Expression body = Expression.AndAlso(
-                Expression.GreaterThanOrEqual(Property, Expression.Constant(from, Property.Type)),
-                Expression.LessThanOrEqual(Property, Expression.Constant(to, Property.Type))
-            );
-
-            return Expression.Lambda<Func<TEntity, bool>>(body, TypeExpression);
+            return Expression.Lambda<Func<TEntity, bool>>(CreateBody(), TypeExpression);
         }
+
+        private Expression CreateBody() => Expression.AndAlso(
+            Compare(ExpressionType.GreaterThanOrEqual, Property, ValueExpression.Create(from, Property.Type)),
+            Compare(ExpressionType.LessThanOrEqual, Property, ValueExpression.Create(to, Property.Type)));
     }
 }

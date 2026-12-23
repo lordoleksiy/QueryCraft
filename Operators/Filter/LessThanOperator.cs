@@ -1,19 +1,14 @@
-﻿using System;
 using System.Linq.Expressions;
+using QueryCraft.Filtering;
 using QueryCraft.Interfaces;
 
 namespace QueryCraft.Operators.Filter
 {
-    public class LessThanOperator : FilterOperator
+    public class LessThanOperator : ComparisonOperator
     {
-        public LessThanOperator(ParameterExpression type, string fieldName, string value, ITypeConverter converter) : base(type, fieldName, value, converter)
+        public LessThanOperator(ParameterExpression type, string fieldName, FilterValue value, ITypeConverter converter)
+            : base(type, fieldName, value, converter, ExpressionType.LessThan)
         {
-        }
-
-        public override Expression<Func<T, bool>> GetPredicate<T>()
-        {
-            Expression body = Expression.LessThan(Property, Value);
-            return Expression.Lambda<Func<T, bool>>(body, TypeExpression);
         }
     }
 }

@@ -1,22 +1,19 @@
-﻿using QueryCraft.Extensions;
-using QueryCraft.Interfaces;
-using QueryCraft.Operators;
-using System;
+﻿using System;
 using System.Linq.Expressions;
+using QueryCraft.Filtering;
+using QueryCraft.Interfaces;
 
 namespace QueryCraft.Operators.Filter
 {
-    public class NotInOperator : FilterOperator
+    public class NotInOperator : InOperator
     {
-        public NotInOperator(ParameterExpression type, string fieldName, string values, ITypeConverter converter) : base(type, fieldName)
+        public NotInOperator(ParameterExpression type, string fieldName, FilterValue values, ITypeConverter converter) : base(type, fieldName, values, converter)
         {
-            Value = Expression.Constant(converter.GetTypedList(type.Type, values));
         }
 
         public override Expression<Func<T, bool>> GetPredicate<T>()
         {
-            Expression body = Expression.Not(Expression.Call(Value, "Contains", null, Property));
-            return Expression.Lambda<Func<T, bool>>(body, TypeExpression);
+            return Expression.Lambda<Func<T, bool>>(Expression.Not(base.GetPredicate<T>().Body), TypeExpression);
         }
     }
 }

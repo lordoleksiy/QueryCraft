@@ -19,25 +19,15 @@ namespace QueryCraft.Operators.Logical
             {
                 throw new ArgumentException("Or cannot be created with no child operators.");
             }
-            Expression<Func<T, bool>> combinedPredicate = null;
+
+            Expression body = null;
             foreach (var op in Operators)
             {
-                if (combinedPredicate == null)
-                {
-                    combinedPredicate = op.GetPredicate<T>();
-                }
-                else
-                {
-                    var nextPredicate = op.GetPredicate<T>();
-                    var body = Expression.OrElse(
-                        Expression.Invoke(combinedPredicate, TypeExpression),
-                        Expression.Invoke(nextPredicate, TypeExpression)
-                    );
-                    combinedPredicate = Expression.Lambda<Func<T, bool>>(body, TypeExpression);
-                }
+                var operand = op.GetPredicate<T>().Body;
+                body = body == null ? operand : Expression.OrElse(body, operand);
             }
 
-            return combinedPredicate;
+            return Expression.Lambda<Func<T, bool>>(body, TypeExpression);
         }
     }
 }

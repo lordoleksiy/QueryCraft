@@ -20,6 +20,9 @@ jobs:
             6.0.x
             8.0.x
 
+     - name: Test
+       run: dotnet test tests/QueryCraft.Tests --configuration Release
+
      - name: Build
        run: dotnet build --configuration Release
 
