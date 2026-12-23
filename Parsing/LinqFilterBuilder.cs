@@ -17,10 +17,10 @@ namespace QueryCraft.Parsing
         private readonly IOperatorConverter _operatorConverter;
         private readonly QueryCraftOptions _options;
 
-        public LinqFilterBuilder(IOperatorConverter operatorConverter, QueryCraftOptions options = null)
+        public LinqFilterBuilder(IOperatorConverter operatorConverter, QueryCraftOptions options)
         {
             _operatorConverter = operatorConverter ?? throw new ArgumentNullException(nameof(operatorConverter));
-            _options = options ?? new QueryCraftOptions();
+            _options = options ?? throw new ArgumentNullException(nameof(options));
         }
 
         public IOperator Build(FilterNode filter, Type type)

@@ -89,8 +89,10 @@ public class QueryTool<T> : AIFunction
     {
         try
         {
-            var json = JsonSerializer.SerializeToElement(new Dictionary<string, object>(arguments));
-            return new(_applier.Apply(_source(), QueryRequest.FromJson(json)).ToList());
+            var request = QueryRequest.FromJson(JsonSerializer.SerializeToElement(new Dictionary<string, object>(arguments)));
+            var items = _applier.Apply(_source(), request).ToList();
+            var total = _applier.ApplyFilter(_source(), request).Count(); // shows the model that there are more items
+            return new(new { total, items });
         }
         catch (QueryCraftException ex)
         {
@@ -101,6 +103,10 @@ public class QueryTool<T> : AIFunction
 ```
 
 ```csharp
+// at startup, in RegisterQueryCraft: every property of the projection is meant for the model
+opt.For<ProductInfo>(f => f.AllowAll());
+opt.MaxTake = 50;
+
 var tool = new QueryTool<ProductInfo>("search_products", "Finds products in the catalog.",
     () => db.Products
         .Where(p => p.TenantId == currentTenant)
@@ -118,7 +124,7 @@ Recommendations:
 
 - **Query a projection**, as above. It limits both what can be filtered and what is returned. The allow-list limits only filtering and sorting: applied to an entity, the query still returns all its columns.
 - **Put tenant and permission checks into the source query.** The request can only narrow it down.
-- **Set `MaxTake`.** It is off by default.
+- **Set `MaxTake`, and return the total.** The limit is off by default. When it cuts a list off, only `total` tells the model that there are more items.
 - **Do not turn on strict mode** (`strict: true`) for the tool. The schema is recursive (`and`, `or`, `not`), which strict modes may not accept. QueryCraft validates the call anyway.
 - **Describe the fields** with `[Description]` or `Allow(..., description: ...)`; the text goes into the schema.
 
@@ -126,15 +132,17 @@ The same schema and `FromJson` work with an MCP server or any provider SDK that 
 
 ## Restricting requests
 
-Without rules, clients can filter and sort by every public top-level property. For a public API, list the allowed fields:
+Types without rules expose nothing: a request that filters or sorts gets `Field '...' doesn't exist. Available: none.` List the allowed fields:
 
 ```csharp
 opt.For<Product>(f => f
     .Allow(p => p.Name, operators: new[] { "eq", "startswith" }) // no "contains", which cannot use an index
     .Allow(p => p.Description, sort: false)
     .Allow(p => p.Category.Name, name: "category"));             // nested fields always need a rule
-opt.AllowUnconfiguredTypes = false; // types without rules expose nothing
+opt.For<ProductInfo>(f => f.AllowAll());                         // every top-level property, also ones added later
 ```
+
+Use `AllowAll` only for types made for the client. On an entity with a field like `PasswordHash`, a client could guess the value with `startswith`. `opt.AllowUnconfiguredTypes = true` opens all types without rules this way.
 
 | Option | Default | Limits |
 |---|---|---|

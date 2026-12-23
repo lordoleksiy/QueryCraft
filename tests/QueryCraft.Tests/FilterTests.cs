@@ -131,7 +131,8 @@ public class FilterTests
     [Fact]
     public void Tree_can_be_built_without_json()
     {
-        var parser = new Parsing.LinqFilterBuilder(new Convertors.OperatorConverter(new TypeConversations.TypeConverter()));
+        var parser = new Parsing.LinqFilterBuilder(new Convertors.OperatorConverter(new TypeConversations.TypeConverter()),
+            new MVC.QueryCraftOptions().For<Product>(f => f.Allow(p => p.Id)));
         var tree = new NotNode(new ConditionNode("Id", "eq", FilterValue.Scalar("1")));
         var predicate = parser.Build(tree, typeof(Product)).GetPredicate<Product>();
         Assert.Equal(new[] { 2, 3 }, Products.AsQueryable().Where(predicate).Select(p => p.Id));

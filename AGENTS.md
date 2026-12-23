@@ -25,7 +25,7 @@ Turns a JSON filter body (`Dictionary<string, object>`) into `Expression<Func<T,
 - `Convertors/TypeConverter.cs`: `FilterValue` to typed value, culture-invariant. Namespace `QueryCraft.TypeConversations` (does not match folder).
 - `Extensions/TypeExtensions.cs`: IsComparable, TryGetDictionary, TryGetListofDictionaries.
 - `MVC/DependencyRegistrar.cs`: `services.RegisterQueryCraft(opt => ...)`.
-- `MVC/QueryCraftOptions.cs`: ConverterTypes (Type to Func<string,object>), ConverterOperators (name to FilterOperator subclass), field allow-list `For<T>`, AllowUnconfiguredTypes, MaxTake, MaxConditions, MaxListItems. `MVC/FieldRules.cs`: the allow-list; a rule maps the name used in requests to a property path.
+- `MVC/QueryCraftOptions.cs`: ConverterTypes (Type to Func<string,object>), ConverterOperators (name to FilterOperator subclass), field allow-list `For<T>`, AllowUnconfiguredTypes (off by default; tests turn it on in `TestData.Service`), MaxTake, MaxConditions, MaxListItems. `MVC/FieldRules.cs`: the allow-list; a rule maps the name used in requests to a property path.
 - `README.md`: usage. `Operators.md`: JSON example per operator.
 
 ## Request flow
@@ -51,7 +51,7 @@ New input format: produce a `FilterNode` tree and pass it to `LinqFilterBuilder`
 - `QueryTool` in README.md is a copy of the one in `AiToolTests`; change both.
 
 ## Known issues
-1. Without `For<T>` rules every public top-level property is exposed. Nested ones always need a rule.
+1. `Apply` does not report that `MaxTake` cut the result off; callers count `ApplyFilter`.
 2. JSON is the only input format.
 3. No filtering by collections (any/all).
 4. Nested fields throw NullReferenceException in memory when a related object is null.

@@ -48,8 +48,13 @@ public static class TestData
     public static IParser Parser(Action<QueryCraftOptions> configure = null) =>
         Service<IParser>(configure);
 
+    /// <summary>Unlike the library default, types without rules are open.</summary>
     public static T Service<T>(Action<QueryCraftOptions> configure = null) =>
-        new ServiceCollection().RegisterQueryCraft(configure ?? (_ => { }))
+        new ServiceCollection().RegisterQueryCraft(o =>
+            {
+                o.AllowUnconfiguredTypes = true;
+                configure?.Invoke(o);
+            })
             .BuildServiceProvider().CreateScope().ServiceProvider.GetRequiredService<T>();
 
     /// <summary>Ids of matching products, e.g. "1,3".</summary>

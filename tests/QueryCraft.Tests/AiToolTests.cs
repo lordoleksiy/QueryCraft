@@ -34,8 +34,10 @@ public class AiToolTests
         {
             try
             {
-                var json = JsonSerializer.SerializeToElement(new Dictionary<string, object>(arguments));
-                return new(_applier.Apply(_source(), QueryRequest.FromJson(json)).ToList());
+                var request = QueryRequest.FromJson(JsonSerializer.SerializeToElement(new Dictionary<string, object>(arguments)));
+                var items = _applier.Apply(_source(), request).ToList();
+                var total = _applier.ApplyFilter(_source(), request).Count(); // shows the model that there are more items
+                return new(new { total, items });
             }
             catch (QueryCraftException ex)
             {
@@ -57,18 +59,32 @@ public class AiToolTests
     public async Task Tool_queries_a_projection_in_sql()
     {
         using var db = EfCoreTests.CreateDb();
-        Action<QueryCraftOptions> options = o => o.MaxTake = 50;
+        Action<QueryCraftOptions> options = o =>
+        {
+            o.For<ProductInfo>(f => f.AllowAll());
+            o.MaxTake = 2;
+        };
         var tool = new QueryTool<ProductInfo>("search_products", "Finds products.",
             () => db.Products.Select(p => new ProductInfo { Id = p.Id, Name = p.Name, Price = p.Price, Category = p.Category.Name }),
             Service<IQueryApplier>(options), Service<IQuerySchemaProvider>(options));
 
         Assert.Contains("Price in EUR", tool.JsonSchema.GetRawText());
 
-        async Task<object> Call(string json) =>
-            await tool.InvokeAsync(new AIFunctionArguments(JsonSerializer.Deserialize<Dictionary<string, object>>(json)));
+        async Task<JsonElement> Call(string json) => JsonSerializer.SerializeToElement(
+            await tool.InvokeAsync(new AIFunctionArguments(JsonSerializer.Deserialize<Dictionary<string, object>>(json))));
 
-        var found = Assert.IsType<List<ProductInfo>>(await Call("""{"filter":{"Category":{"in":["Fruit","Exotic"]}},"sort":[{"field":"Id","desc":true}]}"""));
-        Assert.Equal(new[] { 3, 1 }, found.Select(p => p.Id));
-        Assert.Equal("Error: filter.Stock.gt: Field 'Stock' doesn't exist. Available: Id, Name, Price, Category.", await Call("""{"filter":{"Stock":{"gt":1}}}"""));
+        static IEnumerable<int> Ids(JsonElement result) => result.GetProperty("items").EnumerateArray().Select(p => p.GetProperty("Id").GetInt32());
+
+        var found = await Call("""{"filter":{"Category":{"in":["Fruit","Exotic"]}},"sort":[{"field":"Id","desc":true}]}""");
+        Assert.Equal(new[] { 3, 1 }, Ids(found));
+        Assert.Equal(2, found.GetProperty("total").GetInt32());
+
+        // MaxTake cuts the list off, and the model can see it.
+        var cut = await Call("""{"sort":[{"field":"Id"}]}""");
+        Assert.Equal(new[] { 1, 2 }, Ids(cut));
+        Assert.Equal(3, cut.GetProperty("total").GetInt32());
+        Assert.Contains("Default: 2.", tool.JsonSchema.GetRawText());
+
+        Assert.Equal("Error: filter.Stock.gt: Field 'Stock' doesn't exist. Available: Id, Name, Price, Category.", (await Call("""{"filter":{"Stock":{"gt":1}}}""")).GetString());
     }
 }

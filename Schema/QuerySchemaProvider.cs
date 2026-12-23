@@ -47,6 +47,7 @@ namespace QueryCraft.Schema
             if (_options.MaxTake != null)
             {
                 properties["take"]["maximum"] = _options.MaxTake;
+                properties["take"]["description"] = $"Maximum number of results. Default: {_options.MaxTake}.";
             }
 
             var schema = Object(properties);

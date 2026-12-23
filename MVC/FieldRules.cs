@@ -48,6 +48,18 @@ namespace QueryCraft.MVC
             return this;
         }
 
+        /// <summary>
+        /// Allows every public top-level property that has no rule yet, including ones added to the model later.
+        /// Meant for types made for the client, such as a projection. Do not use it on entities with private data.
+        /// </summary>
+        public FieldRules<T> AllowAll()
+        {
+            _fields.AddRange(FieldRule.CreateAll(typeof(T))
+                .Where(rule => !ReservedNames.Contains(rule.Name) && !_fields.Any(f => f.Path == rule.Path || f.Name == rule.Name))
+                .ToList());
+            return this;
+        }
+
         private static List<PropertyInfo> GetProperties(LambdaExpression field)
         {
             var properties = new List<PropertyInfo>();
@@ -82,6 +94,14 @@ namespace QueryCraft.MVC
             Description = description ?? property.GetCustomAttribute<DescriptionAttribute>()?.Description;
             Operators = operators;
         }
+
+        /// <summary>One rule for every public top-level property.</summary>
+        public static IReadOnlyList<FieldRule> CreateAll(Type type) =>
+            type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .Where(p => p.CanRead && p.GetIndexParameters().Length == 0)
+                .GroupBy(p => p.Name).Select(g => g.First()) // hidden by "new"; the derived one comes first
+                .Select(p => new FieldRule(p.Name, p.Name, p, true, true))
+                .ToList();
 
         /// <summary>Name in requests.</summary>
         public string Name { get; }

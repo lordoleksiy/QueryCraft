@@ -11,7 +11,7 @@ namespace QueryCraft.Parsing
         private readonly JsonFilterParser _jsonParser = new JsonFilterParser();
         private readonly LinqFilterBuilder _linqBuilder;
 
-        public BodyParser(IOperatorConverter operatorConverter, QueryCraftOptions options = null)
+        public BodyParser(IOperatorConverter operatorConverter, QueryCraftOptions options)
         {
             _linqBuilder = new LinqFilterBuilder(operatorConverter, options);
         }

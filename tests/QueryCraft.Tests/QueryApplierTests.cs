@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using QueryCraft.Interfaces;
 using QueryCraft.MVC;
 using QueryCraft.Querying;
@@ -91,10 +92,31 @@ public class QueryApplierTests
     }
 
     [Fact]
-    public void Unconfigured_types_can_be_closed()
+    public void Unconfigured_types_are_closed_by_default()
     {
-        Assert.Throws<QueryCraftException>(() => Run("""{"sort":[{"field":"Id"}]}""", o => o.AllowUnconfiguredTypes = false));
-        Assert.Throws<QueryCraftException>(() => Run("""{"filter":{"Id":{"eq":1}}}""", o => o.AllowUnconfiguredTypes = false));
+        var applier = new ServiceCollection().RegisterQueryCraft().BuildServiceProvider().CreateScope()
+            .ServiceProvider.GetRequiredService<IQueryApplier>();
+
+        foreach (var json in new[] { """{"sort":[{"field":"Id"}]}""", """{"filter":{"Id":{"eq":1}}}""" })
+        {
+            var error = Assert.Throws<QueryCraftException>(() => applier.Apply(Products.AsQueryable(), QueryRequest.FromJson(json)));
+            Assert.Equal(QueryErrorCode.UnknownField, error.Code);
+        }
+    }
+
+    [Fact]
+    public void AllowAll_opens_top_level_properties_and_keeps_rules()
+    {
+        Action<QueryCraftOptions> rules = o =>
+        {
+            o.AllowUnconfiguredTypes = false;
+            o.For<Product>(f => f.Allow(p => p.Stock, name: "quantity").Allow(p => p.Name, filter: false).AllowAll());
+        };
+
+        Assert.Equal("3", Run("""{"filter":{"Price":{"gt":5},"quantity":{"gt":5}},"sort":[{"field":"Name"}]}""", rules));
+        Assert.Throws<QueryCraftException>(() => Run("""{"filter":{"Stock":{"gt":5}}}""", rules));
+        Assert.Throws<QueryCraftException>(() => Run("""{"filter":{"Name":{"eq":"Apple"}}}""", rules));
+        Assert.Throws<QueryCraftException>(() => Run("""{"filter":{"Category.Name":{"eq":"Fruit"}}}""", rules));
     }
 
     [Fact]

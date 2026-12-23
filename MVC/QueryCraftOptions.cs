@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 
 namespace QueryCraft.MVC
 {
@@ -26,9 +25,10 @@ namespace QueryCraft.MVC
         public int? MaxListItems { get; set; } = 1000;
 
         /// <summary>
-        /// When false, types without <see cref="For{T}"/> rules expose no fields. Default is true: they expose all.
+        /// When true, types without <see cref="For{T}"/> rules expose every public top-level property.
+        /// Default is false: they expose none. To open one type, use <see cref="FieldRules{T}.AllowAll"/>.
         /// </summary>
-        public bool AllowUnconfiguredTypes { get; set; } = true;
+        public bool AllowUnconfiguredTypes { get; set; }
 
         /// <summary>
         /// Restricts requests for <typeparamref name="T"/> and types derived from it to the listed fields.
@@ -52,7 +52,7 @@ namespace QueryCraft.MVC
 
         internal FieldRule GetSortField(Type type, string name) => GetField(GetFields(type).Where(f => f.CanSort), name);
 
-        /// <summary>Without rules: every top-level property, or none if <see cref="AllowUnconfiguredTypes"/> is off.</summary>
+        /// <summary>Without rules: none, or every top-level property if <see cref="AllowUnconfiguredTypes"/> is on.</summary>
         internal IReadOnlyList<FieldRule> GetFields(Type type)
         {
             var rules = FindRules(type);
@@ -62,16 +62,9 @@ namespace QueryCraft.MVC
             }
 
             return AllowUnconfiguredTypes
-                ? _unconfiguredFields.GetOrAdd(type, GetAllProperties)
+                ? _unconfiguredFields.GetOrAdd(type, FieldRule.CreateAll)
                 : Array.Empty<FieldRule>();
         }
-
-        private static IReadOnlyList<FieldRule> GetAllProperties(Type type) =>
-            type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(p => p.CanRead && p.GetIndexParameters().Length == 0)
-                .GroupBy(p => p.Name).Select(g => g.First()) // hidden by "new"; the derived one comes first
-                .Select(p => new FieldRule(p.Name, p.Name, p, true, true))
-                .ToList();
 
         // Forbidden and missing fields give the same error, so clients cannot probe for hidden ones.
         private static FieldRule GetField(IEnumerable<FieldRule> allowed, string name)
